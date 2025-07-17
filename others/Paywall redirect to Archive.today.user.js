@@ -49,7 +49,7 @@
   const scriptName = 'Paywall redirect to Archive.today'
 
   const archiveToday = {
-    LATEST: 'https://archive.today/newest/',
+    NEWEST: 'https://archive.today/newest/',
     HISTORY: 'https://archive.today/'
   }
 
@@ -67,7 +67,7 @@
     }, 100);
   }
 
-  GM.registerMenuCommand(scriptName + ' - Archive.today page', () => redirectUrl(archiveToday.LATEST, document.location.href))
+  GM.registerMenuCommand(scriptName + ' - Archive.today page', () => redirectUrl(archiveToday.NEWEST, document.location.href))
 
   let running = false
   let firstRun = true
@@ -221,7 +221,7 @@
           if (typeof site.action === 'function') {
             site.action(document, window)
           } else {
-            redirectUrl(archiveToday.LATEST, document.location.href)
+            redirectUrl(archiveToday.NEWEST, document.location.href)
           }
 
           break
