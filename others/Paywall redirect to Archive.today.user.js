@@ -67,26 +67,6 @@
     }, 100);
   }
 
-  async function archivePage (url) {
-    window.setTimeout(() => showSpinner('archive'), 0)
-
-    let workingHostname = await getWorkingHostname(hostnames, showSpinner, checkAvailability)
-
-    if (workingHostname) {
-      let archiveFormUrl = `https://${workingHostname}/?run=1&url=`
-      redirectUrl(archiveFormUrl, url)
-    } else {
-      window.setTimeout(() => {
-        showSpinner(`<a href="https://archive.today/?run=1&url=${encodeURIComponent(url)}">Try archive.today</a>`)
-        stopSpinner()
-      }, 200)
-      window.alert(scriptName +
-        '\n\nSorry, all of the archive.today domains seem to be down.\n\nChecked:\n' +
-        hostnames.join('\n') +
-        '\n\nIf you are using a Cloudflare DNS, try to switch to another DNS provider or use a VPN. Currently Cloudflare can\'t reliably resolve archive.today.')
-    }
-  }
-
   GM.registerMenuCommand(scriptName + ' - Archive.today page', () => redirectUrl(archiveToday.LATEST, document.location.href))
 
   let running = false
