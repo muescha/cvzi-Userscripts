@@ -174,19 +174,23 @@
     }
   }
 
+  function redirectUrl(hostname, url) {
+    let redirectUrl = `https://${hostname}/?run=1&url=${encodeURIComponent(url)}`
+    // push current url to document history
+    document.location.assign(url)
+    // wait that the url is pushed to history
+    setTimeout(() => {
+      document.location.assign(redirectUrl);
+    }, 100);
+  }
+
   async function archivePage (url) {
     window.setTimeout(() => showSpinner('archive'), 0)
 
     let workingHostname = await getWorkingHostname(hostnames, showSpinner, checkAvailability);
 
     if (workingHostname) {
-      let redirectUrl = `https://${workingHostname}/?run=1&url=${encodeURIComponent(url)}`
-      // push current url to document history
-      document.location.assign(url)
-      // wait that the url is pushed to history
-      setTimeout(() => {
-        document.location.assign(redirectUrl);
-      }, 100);
+      redirectUrl(workingHostname, url);
     } else {
       window.setTimeout(() => {
         showSpinner(`<a href="https://archive.today/?run=1&url=${encodeURIComponent(url)}">Try archive.today</a>`)
