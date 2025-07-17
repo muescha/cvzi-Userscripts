@@ -166,21 +166,6 @@
       },
       {
         hostname: 'archive',
-        check: (doc) => {
-          return doc.querySelector('form#submiturl [type=submit]')
-        },
-        action: (doc) => {
-          const inputField = doc.querySelector('form#submiturl input#url')
-          const submitButton = doc.querySelector('form#submiturl [type=submit]')
-          const m = doc.location.search.match(/url=([^&]+)/)
-          if (submitButton && inputField && m) {
-            inputField.value = decodeURIComponent(m[1])
-            submitButton.click()
-          }
-        }
-      },
-      {
-        hostname: 'archive',
         check: (doc, win) => {
           const input = doc.querySelector('#HEADER form input[name="q"]');
           if (!input || !input.value) return false;
