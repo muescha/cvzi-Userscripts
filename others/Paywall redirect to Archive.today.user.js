@@ -48,16 +48,6 @@
 
   const scriptName = 'Paywall redirect to Archive.today'
 
-  const hostnames = [
-    'archive.is',
-    'archive.ph',
-    'archive.today',
-    'archive.fo',
-    'archive.li',
-    'archive.md',
-    'archive.vn'
-  ]
-
   const archiveToday = {
     LATEST: 'https://archive.today/newest/',
     HISTORY: 'https://archive.today/'
@@ -65,49 +55,6 @@
 
   function sleep (t) {
     return new Promise(resolve => setTimeout(resolve, t))
-  }
-
-  function checkAvailability (hostname) {
-    return new Promise(function (resolve, reject) {
-      const onResponse = function (response) {
-        if ((response.status >= 200 && response.status <= 400) || response.status === 429) {
-          resolve(response)
-        } else {
-          reject(new Error('HOST_UNAVAILABLE'))
-        }
-      }
-      GM.xmlHttpRequest({
-        url: `https://${hostname}/`,
-        method: 'GET',
-        timeout: 5000,
-        headers: {
-          Range: 'bytes=0-63'
-        },
-        onload: onResponse,
-        ontimeout: onResponse,
-        onerror: onResponse
-      })
-    })
-  }
-
-  async function getWorkingHostname(hostnames, showSpinner, checkAvailability) {
-    // Check which hostname of archive is currently available
-    let workingHostname = null
-    for (const hostname of hostnames) {
-      try {
-        window.setTimeout(() => showSpinner(hostname), 0)
-        await checkAvailability(hostname)
-        workingHostname = hostname
-        break
-      } catch (err) {
-        if (err && 'message' in err && err.message === 'HOST_UNAVAILABLE') {
-          console.debug(`${hostname} is NOT available`)
-        } else {
-          throw err
-        }
-      }
-    }
-    return workingHostname;
   }
 
   function redirectUrl(hostname, url) {
