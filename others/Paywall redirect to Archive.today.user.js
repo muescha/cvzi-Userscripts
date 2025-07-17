@@ -180,18 +180,18 @@
     document.location.assign(url)
     // wait that the url is pushed to history
     setTimeout(() => {
-      document.location.assign(archiveUrl);
+      document.location.assign(archiveUrl)
     }, 100);
   }
 
   async function archivePage (url) {
     window.setTimeout(() => showSpinner('archive'), 0)
 
-    let workingHostname = await getWorkingHostname(hostnames, showSpinner, checkAvailability);
+    let workingHostname = await getWorkingHostname(hostnames, showSpinner, checkAvailability)
 
     if (workingHostname) {
       let archiveFormUrl = `https://${workingHostname}/?run=1&url=`
-      redirectUrl(archiveFormUrl, url);
+      redirectUrl(archiveFormUrl, url)
     } else {
       window.setTimeout(() => {
         showSpinner(`<a href="https://archive.today/?run=1&url=${encodeURIComponent(url)}">Try archive.today</a>`)
