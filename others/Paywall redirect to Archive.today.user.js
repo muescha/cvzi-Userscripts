@@ -85,6 +85,26 @@
     })
   }
 
+  async function getWorkingHostname(hostnames, showSpinner, checkAvailability) {
+    // Check which hostname of archive is currently available
+    let workingHostname = null
+    for (const hostname of hostnames) {
+      try {
+        window.setTimeout(() => showSpinner(hostname), 0)
+        await checkAvailability(hostname)
+        workingHostname = hostname
+        break
+      } catch (err) {
+        if (err && 'message' in err && err.message === 'HOST_UNAVAILABLE') {
+          console.debug(`${hostname} is NOT available`)
+        } else {
+          throw err
+        }
+      }
+    }
+    return workingHostname;
+  }
+
   function showSpinner (msg) {
     let style = document.getElementById('check_host_style')
     if (!style) {
@@ -157,22 +177,7 @@
   async function archivePage (url) {
     window.setTimeout(() => showSpinner('archive'), 0)
 
-    // Check which hostname of archive is currently available
-    let workingHostname = null
-    for (const hostname of hostnames) {
-      try {
-        window.setTimeout(() => showSpinner(hostname), 0)
-        await checkAvailability(hostname)
-        workingHostname = hostname
-        break
-      } catch (err) {
-        if (err && 'message' in err && err.message === 'HOST_UNAVAILABLE') {
-          console.debug(`${hostname} is NOT available`)
-        } else {
-          throw err
-        }
-      }
-    }
+    let workingHostname = await getWorkingHostname(hostnames, showSpinner, checkAvailability);
 
     if (workingHostname) {
       let redirectUrl = `https://${workingHostname}/?run=1&url=${encodeURIComponent(url)}`
