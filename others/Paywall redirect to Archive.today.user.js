@@ -58,6 +58,11 @@
     'archive.vn'
   ]
 
+  const archiveToday = {
+    LATEST: 'https://archive.today/newest/',
+    HISTORY: 'https://archive.today/'
+  }
+
   function sleep (t) {
     return new Promise(resolve => setTimeout(resolve, t))
   }
@@ -204,7 +209,7 @@
     }
   }
 
-  GM.registerMenuCommand(scriptName + ' - Archive.today page', () => archivePage(document.location.href))
+  GM.registerMenuCommand(scriptName + ' - Archive.today page', () => redirectUrl(archiveToday.LATEST, document.location.href))
 
   let running = false
   let firstRun = true
@@ -347,7 +352,7 @@
 
           if (!alreadyRedirected && historyLink) {
             win.sessionStorage.setItem(key, '1')
-            historyLink.click()
+            redirectUrl(archiveToday.HISTORY, key)
           }
         }
       }
@@ -373,7 +378,7 @@
           if (typeof site.action === 'function') {
             site.action(document, window)
           } else {
-            await archivePage(document.location.href)
+            redirectUrl(archiveToday.LATEST, document.location.href)
           }
 
           break
