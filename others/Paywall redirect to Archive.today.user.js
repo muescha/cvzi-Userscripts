@@ -175,12 +175,12 @@
   }
 
   function redirectUrl(hostname, url) {
-    let redirectUrl = `https://${hostname}/?run=1&url=${encodeURIComponent(url)}`
+    let archiveUrl = `${hostname}${encodeURIComponent(url)}`
     // push current url to document history
     document.location.assign(url)
     // wait that the url is pushed to history
     setTimeout(() => {
-      document.location.assign(redirectUrl);
+      document.location.assign(archiveUrl);
     }, 100);
   }
 
@@ -190,7 +190,8 @@
     let workingHostname = await getWorkingHostname(hostnames, showSpinner, checkAvailability);
 
     if (workingHostname) {
-      redirectUrl(workingHostname, url);
+      let archiveFormUrl = `https://${workingHostname}/?run=1&url=`
+      redirectUrl(archiveFormUrl, url);
     } else {
       window.setTimeout(() => {
         showSpinner(`<a href="https://archive.today/?run=1&url=${encodeURIComponent(url)}">Try archive.today</a>`)
