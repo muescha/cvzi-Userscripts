@@ -80,9 +80,19 @@
 (async function () {
   'use strict'
 
-  console.log('[Script] Läuft auf:', document.location.href)
-  console.log('[Script] Title:', document.title)
-  console.log('[Script] Body length:', document.body?.innerText?.length)
+  // Eindeutiger Identifier für diese Seite/Navigation
+  const pageTs = new Date().toISOString().substring(11, 23)
+  const pageHash = document.location.href.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0xffff, 0).toString(16).padStart(4, '0')
+  const pageId = pageTs + '#' + pageHash
+
+  console.log('[Script] pageId:', pageId)
+  console.log('[Script] url:', document.location.href)
+  console.log('[Script] title:', document.title)
+  console.log('[Script] body length:', document.body?.innerText?.length)
+
+  const nav = performance.getEntriesByType('navigation')[0]
+  console.log('[Script] nav.responseStatus:', nav?.responseStatus)
+  console.log('[Script] nav.name:', nav?.name)
 
   const scriptName = 'Paywall redirect to Archive.today'
 
