@@ -318,6 +318,7 @@
       },
       {
         hostname: 'archive',
+        info: 'reCAPTCHA',
         samples: [
           'https://archive.fo/o/Jwge5/https://www.spiegel.de/politik/deutschland/paragraf-188-im-strafgesetzbuch-die-meinungsfreiheit-anders-schuetzen-meinung-a-6bf6596a-7d88-4b8c-ba66-116d47d9975d',
         ],
@@ -347,6 +348,7 @@
       },
       {
         hostname: 'archive',
+        info: '429-empty-body',
         check: (doc, win) => {
 
           // Debug: immer loggen wenn wir auf einer archive-Seite sind
@@ -398,6 +400,7 @@
       // - https://www.spiegel.de/panorama/justiz/partnersuche-so-nehmen-schweizer-datingfirmen-viele-singles-aus-a-c3621399-2bbc-48be-9d55-e04d17e5f9aa
       {
         hostname: 'archive',
+        info: 'no-results-in-submit-form-add-google-link',
         check: (doc, win) => {
           const content = doc.querySelector('#CONTENT');
           if (!content) return false
@@ -423,6 +426,7 @@
       },
       {
         hostname: 'archive',
+        info: 'check-for-paywall-in-archive',
         check: (doc, win) => {
           const input = doc.querySelector('#HEADER form input[name="q"]');
           if (!input || !input.value) return false;
@@ -485,7 +489,9 @@
           break
         }
 
+        const checkName = site.info ? `${site.hostname} (${site.info})` : site.hostname
         const result = await site.check(document, window)
+        console.log(`[check] ${id} ${checkName}: ${!!result}`)
         if (result) {
           running = true
 
