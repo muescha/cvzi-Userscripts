@@ -318,6 +318,35 @@
       },
       {
         hostname: 'archive',
+        samples: [
+          'https://archive.fo/o/Jwge5/https://www.spiegel.de/politik/deutschland/paragraf-188-im-strafgesetzbuch-die-meinungsfreiheit-anders-schuetzen-meinung-a-6bf6596a-7d88-4b8c-ba66-116d47d9975d',
+        ],
+        check: (doc, win) => {
+          const nav = performance.getEntriesByType('navigation')[0]
+          if (nav?.responseStatus !== 429) return false
+          return performance.getEntriesByType('resource').some(r => r.name.includes('recaptcha'))
+        },
+        action: (doc, win) => {
+          const nav = performance.getEntriesByType('navigation')[0]
+          const archiveUrl = nav?.name
+          if (!archiveUrl) {
+            console.log('[Archive reCAPTCHA] nav.name nicht verfügbar')
+            return
+          }
+
+          const secondHttp = archiveUrl.indexOf('http', 8)
+          if (secondHttp === -1) {
+            console.log('[Archive reCAPTCHA] URL-Pattern nicht erkannt:', archiveUrl)
+            return
+          }
+
+          const originalUrl = archiveUrl.slice(secondHttp)
+          console.log('[Archive reCAPTCHA] 429 + reCAPTCHA – Redirect zu Originalseite:', originalUrl)
+          doc.location.assign(originalUrl)
+        }
+      },
+      {
+        hostname: 'archive',
         check: (doc, win) => {
 
           // Debug: immer loggen wenn wir auf einer archive-Seite sind
