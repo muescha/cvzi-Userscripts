@@ -411,6 +411,7 @@
           if (!input || !input.value) return false
 
           const url = input.value
+          console.log('[Archive no-results] Google-Link eingebaut für:', url)
 
           const a = doc.createElement('a')
           a.href = 'https://www.google.com/search?q=' + encodeURIComponent(url)
@@ -455,8 +456,10 @@
           const historyLink = Array.from(doc.querySelectorAll('#HEADER form a'))
             .find(e => e.textContent.includes('history'))
 
+          console.log('[Archive paywall-in-archive] alreadyRedirected:', !!alreadyRedirected, 'historyLink:', !!historyLink)
           if (!alreadyRedirected && historyLink) {
             win.sessionStorage.setItem(key, '1')
+            console.log('[Archive paywall-in-archive] Redirect zu History:', key)
             redirectUrl(archiveToday.HISTORY, key)
           }
         }
