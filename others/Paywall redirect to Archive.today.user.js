@@ -321,11 +321,13 @@
         check: (doc, win) => {
 
           // Debug: immer loggen wenn wir auf einer archive-Seite sind
-          console.log('[Archive 429-Check] url:', doc.location.href)
-          console.log('[Archive 429-Check] title:', JSON.stringify(doc.title))
-          console.log('[Archive 429-Check] body.innerText length:', doc.body?.innerText?.length)
-          console.log('[Archive 429-Check] body.innerHTML length:', doc.body?.innerHTML?.length)
-          console.log('[Archive 429-Check] body.innerText trimmed:', JSON.stringify(doc.body?.innerText?.trim()?.substring(0, 50)))
+          console.log('[Archive 429-Check] id: ' + id)
+          console.log('[Archive 429-Check] pageId: ' + pageId )
+          console.log('[Archive 429-Check] url: ', doc.location.href)
+          console.log('[Archive 429-Check] title: ', JSON.stringify(doc.title))
+          console.log('[Archive 429-Check] body.innerText length: ', doc.body?.innerText?.length)
+          console.log('[Archive 429-Check] body.innerHTML length: ', doc.body?.innerHTML?.length)
+          console.log('[Archive 429-Check] body.innerText trimmed: ', JSON.stringify(doc.body?.innerText?.trim()?.substring(0, 50)))
 
           // Leerer Body = 429
           return doc.body?.innerText.trim() === '' && doc.title === ''
