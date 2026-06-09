@@ -324,7 +324,7 @@
         check: (doc, win) => {
           const nav = performance.getEntriesByType('navigation')[0]
           if (nav?.responseStatus !== 429) return false
-          return performance.getEntriesByType('resource').some(r => r.name.includes('recaptcha'))
+          return doc.body?.innerText.includes('security check')
         },
         action: (doc, win) => {
           const nav = performance.getEntriesByType('navigation')[0]
