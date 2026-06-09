@@ -2,7 +2,7 @@
 // @name            Paywall redirect to Archive.today
 // @name:de         Paywall weiterleitung auf Archive.today
 // @namespace       https://greasyfork.org/en/users/20068-cuzi
-// @version         2.20
+// @version         2.21
 // @description     Redirect spiegel.de faz.net zeit.de bild.de zerohedge.com Süddeutsche Zeitung SZPlus tagesspiegel paywall pages to archive.today
 // @description:de  Leitet Spiegel.de faz.net zerohedge.com zeit.de/bild.de/Online Plus/Paywall/S+ Süddeutsche Zeitung SZPlus tagesspiegel Seiten automatisch auf archive.today
 // @icon            https://spiegel.de/favicon.ico
@@ -11,6 +11,7 @@
 
 // @match           https://www.spiegel.de/*
 // @match           https://www.zeit.de/*
+// @match           https://ga.de/*
 // @match           https://www.zerohedge.com/*
 // @match           https://www.faz.net/*
 // @match           https://m.faz.net/*
@@ -148,6 +149,15 @@
         hostname: 'bild.de',
         check: (doc) => {
           return doc.querySelector('ps-lefty-next-web')
+        }
+      },
+      {
+        hostname: 'ga.de',
+        samples: [
+          'https://ga.de/bonn/stadt-bonn/sperrung-der-bonner-nordbruecke-das-sind-die-alternativen_aid-149331565',
+        ],
+        check: (doc) => {
+          return doc.querySelector('#park-paywall')
         }
       },
       {
