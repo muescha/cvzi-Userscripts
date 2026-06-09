@@ -138,9 +138,10 @@
   let firstRun = true
 
   async function main(callId = '') {
-    console.log('[main #' + callId + '] start, running:', running, 'url:', document.location.href)
+    const id = pageId + ' main#' + callId
+    console.log('[main] ' + id + ' start, running:', running)
     if (running) {
-      console.log('[main #' + callId + '] abgebrochen – running ist bereits true')
+      console.log('[main] ' + id + ' abgebrochen – running ist bereits true')
       return
     }
 
@@ -467,7 +468,7 @@
         }
       }
     }
-    console.log('[main #' + callId + '] completed')
+    console.log('[main] ' + id + ' completed')
     firstRun = false
   }
 
