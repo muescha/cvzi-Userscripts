@@ -371,6 +371,7 @@
         hostname: 'archive',
         check: (doc, win) => {
           const content = doc.querySelector('#CONTENT');
+          if (!content) return false
           return content.firstChild.textContent === 'No results'
         },
         action: (doc, win) => {
