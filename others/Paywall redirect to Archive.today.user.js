@@ -430,13 +430,15 @@
       }
     ]
 
-    if (true) {
+    if (false) {
       var doc = document
-      console.log('[Archive before sites] url:', doc.location.href)
-      console.log('[Archive before sites] title:', JSON.stringify(doc.title))
-      console.log('[Archive before sites] body.innerText length:', doc.body?.innerText?.length)
-      console.log('[Archive before sites] body.innerHTML length:', doc.body?.innerHTML?.length)
-      console.log('[Archive before sites] body.innerText trimmed:', JSON.stringify(doc.body?.innerText?.trim()?.substring(0, 50)))
+      console.log('[Archive before sites] id: ' + id)
+      console.log('[Archive before sites] pageId: ' + pageId)
+      console.log('[Archive before sites] url: ', doc.location.href)
+      console.log('[Archive before sites] title: ', JSON.stringify(doc.title))
+      console.log('[Archive before sites] body.innerText length: ', doc.body?.innerText?.length)
+      console.log('[Archive before sites] body.innerHTML length: ', doc.body?.innerHTML?.length)
+      console.log('[Archive before sites] body.innerText trimmed: ', JSON.stringify(doc.body?.innerText?.trim()?.substring(0, 50)))
 
     }
 
