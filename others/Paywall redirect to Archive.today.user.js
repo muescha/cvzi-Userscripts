@@ -112,6 +112,12 @@
     return url.origin + url.pathname
   }
 
+  function extractOriginalUrlFromArchiveUrl(archiveUrl) {
+    const secondHttp = archiveUrl.indexOf('http', 8)
+    if (secondHttp === -1) return null
+    return decodeURIComponent(archiveUrl.slice(secondHttp))
+  }
+
   function redirectUrl(hostname, url) {
     let archiveUrl = `${hostname}${encodeURIComponent(url)}`
     // push current url to document history
@@ -347,13 +353,12 @@
             return
           }
 
-          const secondHttp = archiveUrl.indexOf('http', 8)
-          if (secondHttp === -1) {
+          const originalUrl = extractOriginalUrlFromArchiveUrl(archiveUrl)
+          if (!originalUrl) {
             console.log('[Archive reCAPTCHA] URL-Pattern nicht erkannt:', archiveUrl)
             return
           }
 
-          const originalUrl = archiveUrl.slice(secondHttp)
           console.log('[Archive reCAPTCHA] 429 + reCAPTCHA – Redirect zu Originalseite:', originalUrl)
           doc.location.assign(originalUrl)
         }
@@ -474,6 +479,25 @@
             console.log('[Archive paywall-in-archive] Redirect zu History:', key)
             redirectUrl(archiveToday.HISTORY, key)
           }
+        }
+      },
+      {
+        hostname: 'archive',
+        info: 'intercept-o-links',
+        check: (doc, win) => true,
+        action: (doc, win) => {
+          // /o/-Links abfangen bevor chrome-error://chromewebdata/ erscheint (429 mit leerem Body)
+          // Original-URL nutzen → Script läuft normal und entscheidet selbst ob/wie archiviert wird
+          doc.addEventListener('click', (e) => {
+            const a = e.target.closest('a[href]')
+            if (!a || !a.href.includes('/o/')) return
+            const originalUrl = extractOriginalUrlFromArchiveUrl(a.href)
+            if (!originalUrl) return
+            e.preventDefault()
+            e.stopPropagation()
+            console.log('[Archive o-link] Intercepted → ', originalUrl)
+            win.open(originalUrl, a.target === '_blank' ? '_blank' : '_self')
+          }, true)
         }
       }
     ]
