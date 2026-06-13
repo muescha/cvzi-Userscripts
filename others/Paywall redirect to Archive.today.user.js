@@ -325,6 +325,8 @@
         check: (doc, win) => {
           const nav = performance.getEntriesByType('navigation')[0]
           if (nav?.responseStatus !== 429) return false
+          // /submit/ handles its own 429 retry – don't interfere
+          if (doc.location.pathname.startsWith('/submit/')) return false
           return doc.body?.innerText.includes('security check')
         },
         action: (doc, win) => {
