@@ -488,6 +488,29 @@
         action: (doc, win) => {
           // /o/-Links abfangen bevor chrome-error://chromewebdata/ erscheint (429 mit leerem Body)
           // Original-URL nutzen → Script läuft normal und entscheidet selbst ob/wie archiviert wird
+
+          function rewriteArchiveOLink(a) {
+            if (a.dataset.archiveHref) return // already rewritten
+            const originalUrl = extractOriginalUrlFromArchiveUrl(a.href)
+            if (!originalUrl) return
+            a.dataset.archiveHref = a.href
+            a.title = (a.title ? a.title + '\n' : '') + 'rewritten link:\n- link: ' + originalUrl + '\n- from: ' + a.href
+            a.href = originalUrl
+            console.log('[Archive o-link] href rewritten → ', originalUrl)
+          }
+
+          function rewriteArchiveOLinks(root) {
+            root.querySelectorAll('a[href*="/o/"]').forEach(rewriteArchiveOLink)
+          }
+
+          rewriteArchiveOLinks(doc)
+          new MutationObserver(mutations => {
+            for (const m of mutations)
+              for (const node of m.addedNodes)
+                if (node.nodeType === 1) rewriteArchiveOLinks(node)
+          }).observe(doc.body, { childList: true, subtree: true })
+
+          // Fallback für Links die vom Rewriter übersehen wurden
           doc.addEventListener('click', (e) => {
             const a = e.target.closest('a[href]')
             if (!a || !a.href.includes('/o/')) return
@@ -495,7 +518,7 @@
             if (!originalUrl) return
             e.preventDefault()
             e.stopPropagation()
-            console.log('[Archive o-link] Intercepted → ', originalUrl)
+            console.log('[Archive o-link] Fallback click intercepted → ', originalUrl)
             win.open(originalUrl, a.target === '_blank' ? '_blank' : '_self')
           }, true)
         }
