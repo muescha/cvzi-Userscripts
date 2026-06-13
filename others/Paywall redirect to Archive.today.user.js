@@ -30,6 +30,7 @@
 // @match           https://www.kn-online.de/*
 // @match           https://www.newyorker.com/*
 // @match           https://www.washingtonpost.com/*
+// @match           https://www.berliner-zeitung.de/*
 
 // @match           https://archive.today/*
 // @match           https://archive.ph/*
@@ -178,6 +179,15 @@
         ],
         check: (doc) => {
           return doc.querySelector('#paywall-container')
+        }
+      },
+      {
+        hostname: 'berliner-zeitung.de',
+        samples: [
+          'https://www.berliner-zeitung.de/article/russland-hochrisikoland-sparkasse-kuendigt-moskau-korrespondenten-das-konto-10026194',
+        ],
+        check: (doc) => {
+          return doc.querySelector('#paywall-tabs')
         }
       },
       {
