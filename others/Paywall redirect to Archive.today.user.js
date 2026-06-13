@@ -18,6 +18,7 @@
 // @match           https://www.sueddeutsche.de/*
 // @match           https://sz-magazin.sueddeutsche.de/*
 // @match           https://www.tagesspiegel.de/*
+
 // @match           https://www.manager-magazin.de/*
 // @match           https://nytimes.com/*
 // @match           https://www.nytimes.com/*
@@ -352,7 +353,8 @@
           const nav = performance.getEntriesByType('navigation')[0]
           if (nav?.responseStatus !== 429) return false
           // /submit/ handles its own 429 retry – don't interfere
-          if (doc.location.pathname.startsWith('/submit/')) return false
+          // nav.name prüfen, nicht doc.location: nach 429-Redirect zeigt Browser / statt /submit/
+          if (new URL(nav.name).pathname.startsWith('/submit/')) return false
           return doc.body?.innerText.includes('security check')
         },
         action: (doc, win) => {
