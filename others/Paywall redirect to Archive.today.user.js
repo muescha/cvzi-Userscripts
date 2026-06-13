@@ -31,6 +31,7 @@
 // @match           https://www.newyorker.com/*
 // @match           https://www.washingtonpost.com/*
 // @match           https://www.berliner-zeitung.de/*
+// @match           https://www.boersen-zeitung.de/*
 
 // @match           https://archive.today/*
 // @match           https://archive.ph/*
@@ -185,6 +186,15 @@
         ],
         check: (doc) => {
           return doc.querySelector('#paywall-container')
+        }
+      },
+      {
+        hostname: 'boersen-zeitung.de',
+        samples: [
+          'https://www.boersen-zeitung.de/banken-finanzen/rom-fordert-von-unicredit-angeblich-rueckzug-aus-russland',
+        ],
+        check: (doc) => {
+          return doc.querySelector('.upscore-paywall-placeholder')
         }
       },
       {
