@@ -307,11 +307,11 @@
           'https://www.faz.net/aktuell/gesellschaft/menschen/wie-udo-lindenberg-jahrelang-um-einen-auftritt-in-der-ddr-kaempfte-19257368.html'
         ],
         check: (doc) => {
-          return doc.location.pathname.endsWith('.html') &&
-            doc.querySelectorAll('.atc-HeadlineText').length === 1 && (
-              doc.querySelector('[class*=atc-ContainerPaywall]') || // desktop  www.faz.net
-              doc.querySelector('[id*=paywall]') // mobile m.faz.net
-            )
+          return doc.location.pathname.endsWith('.html') && (
+            doc.querySelector('.wall.paywall') ||          // desktop & mobile
+            doc.querySelector('[class*=atc-ContainerPaywall]') || // desktop (alt)
+            doc.querySelector('[id*=paywall]')             // mobile m.faz.net
+          )
         }
       },
       {
