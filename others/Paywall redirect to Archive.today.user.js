@@ -2,7 +2,7 @@
 // @name            Paywall redirect to Archive.today
 // @name:de         Paywall weiterleitung auf Archive.today
 // @namespace       https://greasyfork.org/en/users/20068-cuzi
-// @version         2.21
+// @version         2.22
 // @description     Redirect spiegel.de faz.net zeit.de bild.de zerohedge.com Süddeutsche Zeitung SZPlus tagesspiegel paywall pages to archive.today
 // @description:de  Leitet Spiegel.de faz.net zerohedge.com zeit.de/bild.de/Online Plus/Paywall/S+ Süddeutsche Zeitung SZPlus tagesspiegel Seiten automatisch auf archive.today
 // @icon            https://spiegel.de/favicon.ico
@@ -120,26 +120,92 @@
     return decodeURIComponent(archiveUrl.slice(secondHttp))
   }
 
-  function redirectUrl(hostname, url) {
-    let archiveUrl = `${hostname}${encodeURIComponent(url)}`
-    // push current url to document history
-    document.location.assign(url)
-    // Blob als Zwischenschritt um Referer-Chain zu brechen
-    setTimeout(() => {
-      if(true){
-        console.log('[Archive] Redirecting to:', archiveUrl)
-        document.location.assign(archiveUrl)
-      } else {
+  const HISTORY_MARKER = '__paywallArchiveStayOnOriginal'
+  const RETURN_HASH_PREFIX = '#noarchiveredir='
+  const TITLE_PREFIX = '(noarchiveredir) '
 
-        const html = `<meta http-equiv="refresh" content="0;url=${archiveUrl}">`
-        const blob = new Blob([html], {type: 'text/html'})
-        const blobUrl = URL.createObjectURL(blob)
-        console.log('[Archive] Redirecting to:', blobUrl, ' with: ', archiveUrl)
-        document.location.assign(blobUrl)
-
-      }
-    }, 100)
+  function shouldStayOnOriginal() {
+    return history.state?.[HISTORY_MARKER] === location.href
   }
+
+  function updateArchiveMarkerTitle() {
+    if (shouldStayOnOriginal() && !document.title.startsWith(TITLE_PREFIX)) {
+      document.title = TITLE_PREFIX + document.title
+    }
+  }
+
+  function markedHistoryState(url) {
+    const state = history.state
+    // Website-State erhalten; primitive Werte nicht durch ein Objekt ersetzen.
+    if (state !== null && (typeof state !== 'object' || Array.isArray(state))) {
+      throw new Error('History-State der Website ist kein Objekt')
+    }
+    return { ...(state ?? {}), [HISTORY_MARKER]: url }
+  }
+
+  function restoreOriginalReturnMarker() {
+    if (!location.hash.startsWith(RETURN_HASH_PREFIX)) return
+    const originalUrl = new URL(location.href)
+    try {
+      originalUrl.hash = decodeURIComponent(location.hash.slice(RETURN_HASH_PREFIX.length))
+      history.replaceState(markedHistoryState(originalUrl.href), '', originalUrl.href)
+      updateArchiveMarkerTitle()
+      console.log('[Archive] 429-Rückkehr: Originalseite bleibt geöffnet')
+    } catch (err) {
+      console.warn('[Archive] Rückkehrmarker konnte nicht übernommen werden:', err)
+    }
+  }
+
+  function returnToOriginalWithoutRedirect(url) {
+    // Ein neuer Original-Aufruf hat keinen State des früheren Eintrags.
+    // Ein Fragment transportiert den Marker ohne zusätzlichen HTTP-Parameter.
+    // Den vorherigen Hash im Marker erhalten und am Ziel wiederherstellen.
+    const originalUrl = new URL(url)
+    if (!['https:', 'http:'].includes(originalUrl.protocol)) return
+    originalUrl.hash = RETURN_HASH_PREFIX + encodeURIComponent(originalUrl.hash)
+    console.log('[Archive] Rückkehr ohne Archivweiterleitung:', originalUrl.href)
+    location.replace(originalUrl.href)
+  }
+
+  function redirectUrl(hostname, url) {
+    const archiveUrl = `${hostname}${encodeURIComponent(url)}`
+    const originalUrl = new URL(url)
+    let replaceCurrentEntry = false
+
+    if (originalUrl.origin === location.origin) {
+      try {
+        // Originaleintrag markieren: Zurück soll keine neue Archivierung starten.
+        history.replaceState(markedHistoryState(location.href), '', location.href)
+        updateArchiveMarkerTitle()
+        // Platzhalter ohne Laden hinzufügen, anschließend durch das Archiv ersetzen.
+        // So bleibt das markierte Original auch bei sehr früher Weiterleitung erhalten.
+        history.pushState(history.state, '', location.href)
+        replaceCurrentEntry = true
+      } catch (err) {
+        console.warn('[Archive] Originaleintrag konnte nicht gesichert werden:', err)
+      }
+    }
+
+    console.log('[Archive] Redirecting to:', archiveUrl)
+    if (replaceCurrentEntry) {
+      location.replace(archiveUrl)
+    } else {
+      location.assign(archiveUrl)
+    }
+  }
+
+  restoreOriginalReturnMarker()
+  updateArchiveMarkerTitle()
+  window.addEventListener('popstate', updateArchiveMarkerTitle)
+  window.addEventListener('pageshow', updateArchiveMarkerTitle)
+  // Manche Websites setzen ihren Titel nach dem Userscript erneut.
+  new MutationObserver(mutations => {
+    if (mutations.some(m => m.target.nodeName === 'TITLE' ||
+      m.target.parentElement?.closest('title') ||
+      Array.from(m.addedNodes).some(node => node.nodeName === 'TITLE'))) {
+      updateArchiveMarkerTitle()
+    }
+  }).observe(document.documentElement, { childList: true, characterData: true, subtree: true })
 
   GM.registerMenuCommand(scriptName + ' - Archive.today page', () => redirectUrl(archiveToday.NEWEST, document.location.href))
 
@@ -148,6 +214,11 @@
 
   async function main(callId = '') {
     const id = pageId + ' main#' + callId
+    if (shouldStayOnOriginal()) {
+      updateArchiveMarkerTitle()
+      console.log('[main] ' + id + ' übersprungen – noarchiveredir')
+      return
+    }
     console.log('[main] ' + id + ' start, running:', running)
     if (running) {
       console.log('[main] ' + id + ' abgebrochen – running ist bereits true')
@@ -372,7 +443,7 @@
           }
 
           console.log('[Archive reCAPTCHA] 429 + reCAPTCHA – Redirect zu Originalseite:', originalUrl)
-          doc.location.assign(originalUrl)
+          returnToOriginalWithoutRedirect(originalUrl)
         }
       },
       {
@@ -567,6 +638,7 @@
         const result = await site.check(document, window)
         console.log(`[check] ${id} ${checkName}: ${!!result}`)
         if (result) {
+          if (shouldStayOnOriginal()) return
           running = true
 
           if (typeof site.action === 'function') {
