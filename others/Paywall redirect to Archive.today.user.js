@@ -2,7 +2,7 @@
 // @name            Paywall redirect to Archive.today
 // @name:de         Paywall weiterleitung auf Archive.today
 // @namespace       https://greasyfork.org/en/users/20068-cuzi
-// @version         2.22
+// @version         2.23
 // @description     Redirect spiegel.de faz.net zeit.de bild.de zerohedge.com Süddeutsche Zeitung SZPlus tagesspiegel paywall pages to archive.today
 // @description:de  Leitet Spiegel.de faz.net zerohedge.com zeit.de/bild.de/Online Plus/Paywall/S+ Süddeutsche Zeitung SZPlus tagesspiegel Seiten automatisch auf archive.today
 // @icon            https://spiegel.de/favicon.ico
@@ -128,10 +128,54 @@
     return history.state?.[HISTORY_MARKER] === location.href
   }
 
+  function updateArchiveMarkerBanner() {
+    const bannerId = 'paywall-archive-no-redirect-banner'
+    let banner = document.getElementById(bannerId)
+    if (!shouldStayOnOriginal()) {
+      banner?.remove()
+      return
+    }
+    if (!document.body) return
+    if (!banner) {
+      banner = document.createElement('div')
+      banner.id = bannerId
+      // Styles der Website sollen die Erklärung und den Link nicht verdecken.
+      banner.style.setProperty('display', 'block', 'important')
+      banner.style.setProperty('position', 'relative', 'important')
+      banner.style.setProperty('z-index', '2147483647', 'important')
+      const shadow = banner.attachShadow({ mode: 'open' })
+      const style = document.createElement('style')
+      style.textContent = `
+        :host { all: initial; display: block; }
+        aside {
+          box-sizing: border-box; display: flex; flex-wrap: wrap;
+          align-items: center; gap: 6px 16px; padding: 10px 16px;
+          background: #fff4d6; color: #302719; border-bottom: 1px solid #d9b965;
+          font: 14px/1.5 system-ui, sans-serif; text-align: left;
+        }
+        a { color: #154a8a; font-weight: 600; text-decoration: underline; }
+        a:focus-visible { outline: 2px solid #154a8a; outline-offset: 3px; }
+      `
+      const note = document.createElement('aside')
+      note.setAttribute('aria-label', 'Archivweiterleitung')
+      const explanation = document.createElement('span')
+      explanation.textContent = 'Automatische Archivweiterleitung pausiert (noarchiveredir). Du bleibst auf der Originalseite.'
+      const retry = document.createElement('a')
+      retry.textContent = 'Archiv erneut versuchen'
+      retry.title = 'Archiv öffnen – auch per ⌘-/Strg-Klick oder Kontextmenü in einem neuen Tab'
+      note.append(explanation, retry)
+      shadow.append(style, note)
+      document.body.prepend(banner)
+    }
+    // Echter Link ohne Click-Handler: Browserfunktionen wie „In neuem Tab öffnen“ erhalten.
+    banner.shadowRoot.querySelector('a').href = archiveToday.NEWEST + encodeURIComponent(stripUrl(location.href))
+  }
+
   function updateArchiveMarkerTitle() {
     if (shouldStayOnOriginal() && !document.title.startsWith(TITLE_PREFIX)) {
       document.title = TITLE_PREFIX + document.title
     }
+    updateArchiveMarkerBanner()
   }
 
   function markedHistoryState(url) {
@@ -198,6 +242,7 @@
   updateArchiveMarkerTitle()
   window.addEventListener('popstate', updateArchiveMarkerTitle)
   window.addEventListener('pageshow', updateArchiveMarkerTitle)
+  document.addEventListener('DOMContentLoaded', updateArchiveMarkerTitle, { once: true })
   // Manche Websites setzen ihren Titel nach dem Userscript erneut.
   new MutationObserver(mutations => {
     if (mutations.some(m => m.target.nodeName === 'TITLE' ||
