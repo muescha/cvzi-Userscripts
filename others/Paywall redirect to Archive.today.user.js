@@ -2,7 +2,7 @@
 // @name            Paywall redirect to Archive.today
 // @name:de         Paywall weiterleitung auf Archive.today
 // @namespace       https://greasyfork.org/en/users/20068-cuzi
-// @version         2.23
+// @version         2.27
 // @description     Redirect spiegel.de faz.net zeit.de bild.de zerohedge.com Süddeutsche Zeitung SZPlus tagesspiegel paywall pages to archive.today
 // @description:de  Leitet Spiegel.de faz.net zerohedge.com zeit.de/bild.de/Online Plus/Paywall/S+ Süddeutsche Zeitung SZPlus tagesspiegel Seiten automatisch auf archive.today
 // @icon            https://spiegel.de/favicon.ico
@@ -55,6 +55,8 @@
 
 /** TODO
 
+ https://www.tagesanzeiger.ch/iphone-duo-im-test-apples-falthandy-ueberzeugt-trotz-maengeln-991804084096
+
  https://www.waz.de/lokales/duisburg/article412078305/ploetzliche-wende-beliebte-eisdiele-in-duisburg-kehrt-wieder-zurueck.html#cxrecs_s
  https://www.wp.de/lokales/kreis-olpe/article412077834/flugzeug-stuerzt-auf-a-45-autobahn-ist-aktuell-voll-gesperrt.html
 
@@ -70,6 +72,10 @@
  https://www.aargauerzeitung.ch/international/hantavirus-teneriffa-wehrt-sich-gegen-einlaufen-der-hondius-ld.4165102
 
  https://www.nytimes.com/athletic/6423351/2025/06/13/pope-leo-xiv-mlb-white-sox-hat/
+
+ https://www.spektrum.de/news/usa-verzichten-auf-massnahmen-gegen-ureinwohner/1625852
+
+ https://www.auto-motor-und-sport.de/oldtimer/mercedes-300-slr-uhlenhaut-coupe-verkauf/
 
  see also:
  - github.com: [everywall/ladder: Selfhosted alternative to 12ft.io. and 1ft.io. Proxy to remove CORS headers and modify HTML](https://github.com/everywall/ladder)
@@ -160,15 +166,27 @@
       note.setAttribute('aria-label', 'Archivweiterleitung')
       const explanation = document.createElement('span')
       explanation.textContent = 'Automatische Archivweiterleitung pausiert (noarchiveredir). Du bleibst auf der Originalseite.'
-      const retry = document.createElement('a')
-      retry.textContent = 'Archiv erneut versuchen'
-      retry.title = 'Archiv öffnen – auch per ⌘-/Strg-Klick oder Kontextmenü in einem neuen Tab'
-      note.append(explanation, retry)
+      note.append(explanation)
+      for (const [kind, label, title] of [
+        ['history', 'Archivübersicht', 'Gespeicherte Versionen dieses Artikels anzeigen'],
+        ['newest', 'Neueste Archivversion', 'Die neueste gespeicherte Version dieses Artikels öffnen']
+      ]) {
+        const link = document.createElement('a')
+        link.dataset.archiveKind = kind
+        link.textContent = label
+        // Beide Archivlinks ohne Herkunftsadresse öffnen.
+        link.rel = 'noreferrer'
+        link.referrerPolicy = 'no-referrer'
+        link.title = title + ' – auch per ⌘-/Strg-Klick oder Kontextmenü in einem neuen Tab'
+        note.append(link)
+      }
       shadow.append(style, note)
       document.body.prepend(banner)
     }
-    // Echter Link ohne Click-Handler: Browserfunktionen wie „In neuem Tab öffnen“ erhalten.
-    banner.shadowRoot.querySelector('a').href = archiveToday.NEWEST + encodeURIComponent(stripUrl(location.href))
+    // Echte Links ohne Click-Handler: Browserfunktionen wie „In neuem Tab öffnen“ erhalten.
+    const encodedUrl = encodeURIComponent(stripUrl(location.href))
+    banner.shadowRoot.querySelector('[data-archive-kind="history"]').href = archiveToday.HISTORY + encodedUrl
+    banner.shadowRoot.querySelector('[data-archive-kind="newest"]').href = archiveToday.NEWEST + encodedUrl
   }
 
   function updateArchiveMarkerTitle() {
@@ -198,17 +216,6 @@
     } catch (err) {
       console.warn('[Archive] Rückkehrmarker konnte nicht übernommen werden:', err)
     }
-  }
-
-  function returnToOriginalWithoutRedirect(url) {
-    // Ein neuer Original-Aufruf hat keinen State des früheren Eintrags.
-    // Ein Fragment transportiert den Marker ohne zusätzlichen HTTP-Parameter.
-    // Den vorherigen Hash im Marker erhalten und am Ziel wiederherstellen.
-    const originalUrl = new URL(url)
-    if (!['https:', 'http:'].includes(originalUrl.protocol)) return
-    originalUrl.hash = RETURN_HASH_PREFIX + encodeURIComponent(originalUrl.hash)
-    console.log('[Archive] Rückkehr ohne Archivweiterleitung:', originalUrl.href)
-    location.replace(originalUrl.href)
   }
 
   function redirectUrl(hostname, url) {
@@ -473,22 +480,10 @@
           if (new URL(nav.name).pathname.startsWith('/submit/')) return false
           return doc.body?.innerText.includes('security check')
         },
-        action: (doc, win) => {
-          const nav = performance.getEntriesByType('navigation')[0]
-          const archiveUrl = nav?.name
-          if (!archiveUrl) {
-            console.log('[Archive reCAPTCHA] nav.name nicht verfügbar')
-            return
-          }
-
-          const originalUrl = extractOriginalUrlFromArchiveUrl(archiveUrl)
-          if (!originalUrl) {
-            console.log('[Archive reCAPTCHA] URL-Pattern nicht erkannt:', archiveUrl)
-            return
-          }
-
-          console.log('[Archive reCAPTCHA] 429 + reCAPTCHA – Redirect zu Originalseite:', originalUrl)
-          returnToOriginalWithoutRedirect(originalUrl)
+        action: () => {
+          // Die sichtbare Sicherheitsprüfung muss man abschließen können.
+          // main() hat running bereits gesetzt: auch spätere Prüfungen bleiben aus.
+          console.log('[Archive reCAPTCHA] Sicherheitsprüfung erkannt – Seite bleibt zur manuellen Prüfung geöffnet')
         }
       },
       {
